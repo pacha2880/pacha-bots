@@ -1,0 +1,28 @@
+# Envío diario: el LLM escribe una frase; lo demás es código. Si el LLM falla, sale el banco.
+grid-rows: 7
+grid-columns: 2
+vertical-gap: 44
+horizontal-gap: 110
+cron: ${l.d_cron} { class: coach }
+v1: "" { style.opacity: 0 }
+refresh: ${l.d_refresh} { class: cg }
+v2: "" { style.opacity: 0 }
+snap: ${l.d_snap} { class: coach }
+v3: "" { style.opacity: 0 }
+met: ${l.d_met} { class: coach }
+v4: "" { style.opacity: 0 }
+tono: ${l.d_tono} { class: coach }
+v5: "" { style.opacity: 0 }
+groq: ${l.d_groq} { class: ext }
+banco: ${l.d_banco} { class: coach }
+send: ${l.d_send} { class: hub }
+v6: "" { style.opacity: 0 }
+
+cron -> refresh: ${l.e_post} { class: e }
+refresh -> snap: ${l.e_lista} { class: e }
+snap -> met: ${l.e_hoy} { class: e }
+met -> tono: ${l.e_datos} { class: e }
+tono -> groq: ${l.e_pide} { class: e }
+groq -> send: ${l.e_frase_ok} { class: e }
+groq -> banco: ${l.e_falla} { class: ewarn }
+banco -> send: ${l.e_frase_banco} { class: e }

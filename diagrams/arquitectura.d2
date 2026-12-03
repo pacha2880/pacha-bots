@@ -1,0 +1,23 @@
+# Arquitectura: quién habla con quién. Lo propio lleva su color; lo externo, gris punteado.
+tg: ${l.tg} { class: ext }
+
+workers: ${l.workers} {
+  class: grupo
+  hub: ${l.hub} { class: hub }
+  rag: ${l.rag} { class: rag }
+  coach: ${l.coach} { class: coach }
+}
+
+cg: ${l.cg} { class: cg }
+cf: ${l.cf} { class: ext }
+groq: ${l.groq} { class: ext }
+cfai: ${l.cfai} { class: ext }
+
+tg <-> workers.hub: ${l.e_tg} { class: e }
+workers.hub <-> workers.coach: ${l.e_cb_send} { class: e }
+workers.hub <-> workers.rag: ${l.e_cb} { class: e }
+workers.coach -> cg: ${l.e_list} { class: e }
+cg -> cf: ${l.e_solved} { class: e }
+workers.coach -> groq: ${l.e_frase} { class: e }
+workers.rag -> groq: ${l.e_resp} { class: e }
+workers.rag -> cfai: ${l.e_vec} { class: e }

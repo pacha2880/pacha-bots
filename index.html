@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>pacha-bots</title>
+  <meta name="description" content="Un bot de Telegram que empuja a un grupo de programación competitiva a resolver un problema por día y responde sus dudas de entrenamiento.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%232563c9'/%3E%3C/svg%3E">
+  <script>
+    // Tema antes de pintar, para que no parpadee. Mismo criterio de idioma que el CV (clave pacha_lang).
+    (function () {
+      var q = new URLSearchParams(location.search);
+      var t = q.get("theme") || localStorage.getItem("pacha_theme");
+      if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+      var l = q.get("lang") || localStorage.getItem("pacha_lang");
+      if (!l) l = (navigator.language || "").toLowerCase().startsWith("es") ? "es" : "en";
+      document.documentElement.lang = l;
+    })();
+  </script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="#">pacha-bots</a>
+    <div class="controls">
+      <select id="lang-switch" aria-label="Idioma / Language">
+        <option value="es">ES</option>
+        <option value="en">EN</option>
+      </select>
+      <button id="theme-switch" type="button" aria-label="Cambiar tema" data-es-label="Cambiar tema" data-en-label="Toggle theme">
+        <span aria-hidden="true">◐</span>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1. Portada -->
+    <section class="hero">
+      <div class="hero-text">
+        <h1>pacha-bots</h1>
+        <p class="lead"
+          data-es="Un bot de Telegram que empuja a un grupo de programación competitiva a resolver un problema por día y responde sus dudas de entrenamiento."
+          data-en="A Telegram bot that pushes a competitive programming group to solve one problem a day and answers their training questions.">Un bot de Telegram que empuja a un grupo de programación competitiva a resolver un problema por día y responde sus dudas de entrenamiento.</p>
+        <p class="actions">
+          <a href="#como" data-es="Cómo funciona ↓" data-en="How it works ↓">Cómo funciona ↓</a>
+          <a href="#codigo">GitHub</a>
+        </p>
+      </div>
+
+      <figure class="chat" aria-label="Conversación de ejemplo con el bot" data-es-label="Conversación de ejemplo con el bot" data-en-label="Sample conversation with the bot">
+        <p class="when" data-es="21:00 · grupo" data-en="9 pm · group">21:00 · grupo</p>
+        <div class="msg bot">
+          <pre>🗓 Día 20 · meta: 1 por día
+✅ Lucía +1 · 1900B (1700)
+🫠 Mateo · 3 días sin resolver
+🫠 Diego · a este ritmo termina la lista en agosto de 2027
+
+Lucía resolviendo sola otra vez. Mateo y Diego, ¿esperan que les llegue el AC por delivery?</pre>
+          <p class="gloss" data-es="" data-en="Day 20. Lucía solved one; Mateo is on a 3-day break; Diego finishes in Aug 2027 at this pace. “Waiting for the AC to be delivered?”"></p>
+        </div>
+
+        <p class="when" data-es="privado" data-en="private chat">privado</p>
+        <div class="msg me"><pre>/progreso</pre></div>
+        <div class="msg bot">
+          <pre>📊 Mateo · 12/35 · día 20
+🫠 3 días sin resolver
+👉 siguiente: 1850C (1800)</pre>
+          <p class="gloss" data-es="" data-en="12 of 35 solved, 3 days without solving, and the next problem on his list."></p>
+        </div>
+
+        <p class="when" data-es="grupo" data-en="group">grupo</p>
+        <div class="msg me"><span class="who">Diego</span><pre>maestro, dime el primer paso para empezar con la programación competitiva</pre></div>
+        <div class="msg bot">
+          <pre>• Empieza resolviendo una gran cantidad de problemas fáciles y ve subiendo poco a poco la dificultad (PachaBook, consejo 1).
+• Busca un libro base y léelo de principio a fin para tener la visión completa (pacha‑tesis 4.3.1, práctica 3).
+• Practica dactilografía para escribir código sin mirar el teclado, al menos 50 ppm (pacha‑tesis 4.3.1, práctica 6).
+
+Paso concreto de hoy: elige una plataforma (por ejemplo Kattis o UVa) y resuelve los 5 primeros problemas de la categoría “Ad Hoc – entrada/salida” que aparecen como más fáciles. ¡A darle!</pre>
+          <p class="gloss" data-es="" data-en="“What's the first step in competitive programming?” Three tips, each with its source, and one concrete task for today."></p>
+        </div>
+        <figcaption data-es="Nombres inventados. La última respuesta es real, copiada del registro del bot." data-en="Names are made up. The last answer is real, copied from the bot's log.">Nombres inventados. La última respuesta es real, copiada del registro del bot.</figcaption>
+      </figure>
+    </section>
+
+    <!-- 2. Por qué -->
+    <section>
+      <h2 data-es="Por qué" data-en="Why">Por qué</h2>
+      <p data-es="Se mejora resolviendo un problema por día, y eso es lo que más cuesta sostener. El bot lo recuerda cada noche en el grupo, le dice a cada uno en privado qué le toca y responde dudas con el material del coach."
+        data-en="You improve by solving a problem every day, and that's the hardest part to keep up. The bot brings it up every night in the group, tells each person privately what's next, and answers questions from the coach's material.">Se mejora resolviendo un problema por día, y eso es lo que más cuesta sostener. El bot lo recuerda cada noche en el grupo, le dice a cada uno en privado qué le toca y responde dudas con el material del coach.</p>
+    </section>
+
+    <!-- 3. Cómo funciona -->
+    <section id="como">
+      <h2 data-es="Cómo funciona" data-en="How it works">Cómo funciona</h2>
+      <p data-es="Telegram solo habla con el hub. El hub decide de quién es cada mensaje y lo reenvía firmado al reto diario o al maestro. Las listas de problemas salen de contest-generator, una app que ya existía."
+        data-en="Telegram only talks to the hub. The hub decides who each message belongs to and forwards it, signed, to the daily challenge or to the teacher. Problem lists come from contest-generator, an app that already existed.">Telegram solo habla con el hub. El hub decide de quién es cada mensaje y lo reenvía firmado al reto diario o al maestro. Las listas de problemas salen de contest-generator, una app que ya existía.</p>
+      <figure class="diagram wide">
+        <div class="scroll" tabindex="0" role="region" aria-label="Diagrama de arquitectura" data-es-label="Diagrama de arquitectura" data-en-label="Architecture diagram">
+          <img data-diagram="arquitectura" src="img/diagrams/arquitectura-es-light.svg" width="1151" height="816" loading="lazy"
+            alt="Telegram envía cada mensaje a pacha-hub. El hub lo reenvía firmado a pacha-coach o a pacha-rag y entrega sus respuestas. pacha-coach lee las listas de contest-generator, que consulta Codeforces, y le pide una frase por día a Groq. pacha-rag busca en Vectorize y responde con Groq o con Workers AI."
+            data-es="Telegram envía cada mensaje a pacha-hub. El hub lo reenvía firmado a pacha-coach o a pacha-rag y entrega sus respuestas. pacha-coach lee las listas de contest-generator, que consulta Codeforces, y le pide una frase por día a Groq. pacha-rag busca en Vectorize y responde con Groq o con Workers AI."
+            data-en="Telegram sends every message to pacha-hub. The hub forwards it, signed, to pacha-coach or pacha-rag and delivers their replies. pacha-coach reads lists from contest-generator, which checks Codeforces, and asks Groq for one line a day. pacha-rag searches Vectorize and answers with Groq or Workers AI.">
+        </div>
+        <figcaption><span data-es="Gris punteado: servicios externos." data-en="Dashed grey: external services.">Gris punteado: servicios externos.</span> <span class="swipe" data-es="Desliza para ver todo →" data-en="Swipe to see it all →">Desliza para ver todo →</span></figcaption>
+      </figure>
+    </section>
+
+    <!-- 4. Dos recorridos -->
+    <section>
+      <h2 data-es="Dos recorridos" data-en="Two paths">Dos recorridos</h2>
+      <div class="paths">
+        <figure class="diagram">
+          <h3 data-es="Un mensaje entra" data-en="A message comes in">Un mensaje entra</h3>
+          <p data-es="El bot ve todo el grupo; el hub solo reenvía lo que es para él." data-en="The bot sees the whole group; the hub only forwards what's addressed to it.">El bot ve todo el grupo; el hub solo reenvía lo que es para él.</p>
+          <img data-diagram="mensaje" src="img/diagrams/mensaje-es-light.svg" width="588" height="974" loading="lazy"
+            alt="El hub revisa el secret del webhook, si el chat tiene ruta y si el mensaje es para el bot. Si no, responde 401, lo descarta o solo guarda quién escribió. Si sí, llama en paralelo a los dueños del comando y junta sus respuestas en un mensaje."
+            data-es="El hub revisa el secret del webhook, si el chat tiene ruta y si el mensaje es para el bot. Si no, responde 401, lo descarta o solo guarda quién escribió. Si sí, llama en paralelo a los dueños del comando y junta sus respuestas en un mensaje."
+            data-en="The hub checks the webhook secret, whether the chat has a route and whether the message is for the bot. If not, it answers 401, drops it, or only stores who wrote. If so, it calls the command's owners in parallel and merges their replies into one message.">
+        </figure>
+        <figure class="diagram">
+          <h3 data-es="El reporte de las 21:00" data-en="The 9 pm report">El reporte de las 21:00</h3>
+          <p data-es="El LLM escribe una sola frase. Lo demás es código." data-en="The LLM writes one line. Everything else is code.">El LLM escribe una sola frase. Lo demás es código.</p>
+          <img data-diagram="envio" src="img/diagrams/envio-es-light.svg" width="579" height="984" loading="lazy"
+            alt="Un cron cada 5 minutos refresca la lista, guarda un snapshot en D1, calcula métricas y elige el tono con reglas fijas. Groq escribe una frase; si falla o inventa un número, se usa una frase del banco. El hub envía el mensaje al grupo y a los privados."
+            data-es="Un cron cada 5 minutos refresca la lista, guarda un snapshot en D1, calcula métricas y elige el tono con reglas fijas. Groq escribe una frase; si falla o inventa un número, se usa una frase del banco. El hub envía el mensaje al grupo y a los privados."
+            data-en="A cron every 5 minutes refreshes the list, saves a snapshot in D1, computes metrics and picks the tone with fixed rules. Groq writes one line; if it fails or makes up a number, a line from the bank is used. The hub sends the message to the group and to private chats.">
+        </figure>
+      </div>
+    </section>
+
+    <!-- 5. Decisiones -->
+    <section>
+      <h2 data-es="Decisiones" data-en="Decisions">Decisiones</h2>
+      <ol class="decisions">
+        <li>
+          <h3 data-es="Un hub para Telegram" data-en="One hub for Telegram">Un hub para Telegram</h3>
+          <p data-es="Un solo lugar guarda los tokens; los servicios solo hablan HTTP." data-en="One place holds the tokens; services only speak HTTP.">Un solo lugar guarda los tokens; los servicios solo hablan HTTP.</p>
+          <p class="no" data-es="Descartado: que cada servicio llame a la Bot API." data-en="Ruled out: every service calling the Bot API.">Descartado: que cada servicio llame a la Bot API.</p>
+        </li>
+        <li>
+          <h3 data-es="Direcciones opacas ct_…" data-en="Opaque ct_… addresses">Direcciones opacas ct_…</h3>
+          <p data-es="El reto diario sabe quién es quién sin ver los ids de Telegram." data-en="The daily challenge knows who's who without seeing Telegram ids.">El reto diario sabe quién es quién sin ver los ids de Telegram.</p>
+          <p class="no" data-es="Descartado: pasar chat_id a todos los servicios." data-en="Ruled out: passing chat_id to every service.">Descartado: pasar chat_id a todos los servicios.</p>
+        </li>
+        <li>
+          <h3 data-es="Un bot, dos dueños" data-en="One bot, two owners">Un bot, dos dueños</h3>
+          <p data-es="Cada comando tiene dueño. Si son dos, el hub junta las respuestas en un mensaje." data-en="Each command has an owner. If there are two, the hub merges the replies into one message.">Cada comando tiene dueño. Si son dos, el hub junta las respuestas en un mensaje.</p>
+          <p class="no" data-es="Descartado: dos bots distintos." data-en="Ruled out: two separate bots.">Descartado: dos bots distintos.</p>
+        </li>
+        <li>
+          <h3 data-es="El LLM es opcional" data-en="The LLM is optional">El LLM es opcional</h3>
+          <p data-es="Su frase se valida contra los datos. Si falla o inventa un número, sale una del banco, escrita a mano." data-en="Its line is checked against the data. If it fails or makes up a number, a hand-written one goes out.">Su frase se valida contra los datos. Si falla o inventa un número, sale una del banco, escrita a mano.</p>
+          <p class="no" data-es="Descartado: que el LLM escriba el mensaje entero." data-en="Ruled out: letting the LLM write the whole message.">Descartado: que el LLM escriba el mensaje entero.</p>
+        </li>
+        <li>
+          <h3 data-es="Gratis" data-en="Free">Gratis</h3>
+          <p data-es="Un cron cada 5 minutos atiende 2 grupos por vez, para no pasar los 8.000 tokens por minuto de Groq." data-en="One cron every 5 minutes handles 2 groups at a time, to stay under Groq's 8,000 tokens per minute.">Un cron cada 5 minutos atiende 2 grupos por vez, para no pasar los 8.000 tokens por minuto de Groq.</p>
+          <p class="no" data-es="Descartado: un cron por grupo." data-en="Ruled out: one cron per group.">Descartado: un cron por grupo.</p>
+        </li>
+      </ol>
+    </section>
+
+    <!-- 6. El maestro -->
+    <section>
+      <h2 data-es="El maestro" data-en="The teacher">El maestro</h2>
+      <p>
+        <span data-es="Responde con el" data-en="It answers from the">Responde con el</span>
+        <a href="https://github.com/pacha2880/pachabook">PachaBook</a><span data-es=", una tesis sobre entrenamiento y los libros que cita: unos 1.100 fragmentos. Busca por significado (Vectorize) y por palabras (FTS5), fusiona los resultados con RRF y nombra la fuente en la respuesta. Si no lo encuentra, lo dice."
+          data-en=", a thesis on training and the books it cites: about 1,100 passages. It searches by meaning (Vectorize) and by keyword (FTS5), merges the results with RRF and names the source in the answer. If it can't find it, it says so.">, una tesis sobre entrenamiento y los libros que cita: unos 1.100 fragmentos. Busca por significado (Vectorize) y por palabras (FTS5), fusiona los resultados con RRF y nombra la fuente en la respuesta. Si no lo encuentra, lo dice.</span>
+      </p>
+    </section>
+
+    <!-- 7. Números -->
+    <section>
+      <h2 data-es="En números" data-en="By the numbers">En números</h2>
+      <dl class="stats">
+        <div><dt>USD 0</dt><dd data-es="al mes: Cloudflare, Groq, Render y Atlas en plan gratis" data-en="a month: Cloudflare, Groq, Render and Atlas on free tiers">al mes: Cloudflare, Groq, Render y Atlas en plan gratis</dd></div>
+        <div><dt>217</dt><dd data-es="tests que corren en el runtime de Workers, con D1 local" data-en="tests running in the Workers runtime, with a local D1">tests que corren en el runtime de Workers, con D1 local</dd></div>
+        <div><dt data-es="≈ 1.100" data-en="≈ 1,100">≈ 1.100</dt><dd data-es="fragmentos que consulta el maestro" data-en="passages the teacher searches">fragmentos que consulta el maestro</dd></div>
+      </dl>
+    </section>
+
+    <!-- 8. Código -->
+    <section id="codigo">
+      <h2 data-es="Código" data-en="Code">Código</h2>
+      <ul class="repos">
+        <li><a class="c-hub" href="https://github.com/pacha2880/pacha-hub">pacha-hub</a> <span data-es="mensajería y ruteo" data-en="messaging and routing">mensajería y ruteo</span></li>
+        <li><a class="c-coach" href="https://github.com/pacha2880/pacha-coach">pacha-coach</a> <span data-es="reto diario" data-en="daily challenge">reto diario</span></li>
+        <li><a class="c-rag" href="https://github.com/pacha2880/pacha-rag">pacha-rag</a> <span data-es="el maestro" data-en="the teacher">el maestro</span></li>
+        <li><a class="c-cg" href="https://github.com/pacha2880/contest-generator">contest-generator</a> <span data-es="listas de problemas" data-en="problem lists">listas de problemas</span></li>
+      </ul>
+      <details>
+        <summary>AI Diligence Statement</summary>
+        <p>In developing pacha-hub, pacha-coach and pacha-rag, the three services behind a Telegram bot for a competitive programming training group, I collaborated extensively with Claude (Anthropic), mainly Claude Opus 5.5, through Claude Code.</p>
+        <p>The base for this project came from: my idea, goals and specifications, drawn from coaching this group; the PachaBook, my thesis and the sources it cites, which form the knowledge base of the question-answering bot; and contest-generator, my existing problem-list app.</p>
+        <p>Claude assisted with architecture proposals, planning, code, tests, database design, deployment, documentation, message templates and diagrams. I defined the specifications, made the design decisions (including architecture, tone of the messages, schedules and providers), tested the bot in Telegram and reviewed the message phrases. I did not review all of the code line by line; its correctness relies mainly on automated tests, which were also written with AI assistance, and on my testing of the bot's behavior.</p>
+        <p>The bot itself also uses AI at runtime: open-weight models served by Groq and Cloudflare Workers AI write daily messages and answers, which are not reviewed by a person before being sent. They can be wrong.</p>
+        <p>While AI assistance was instrumental, I maintain full responsibility for this project, its behavior and how it treats the people who use it. This disclosure is made in the spirit of transparency.</p>
+      </details>
+    </section>
+  </main>
+
+  <footer>
+    <span data-es="Hecho por Rodrigo Salguero (Pacha)." data-en="Built by Rodrigo Salguero (Pacha).">Hecho por Rodrigo Salguero (Pacha).</span>
+    <a href="https://pacha2880.github.io/">CV</a>
+  </footer>
+
+  <script src="main.js"></script>
+</body>
+</html>

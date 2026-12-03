@@ -1,0 +1,30 @@
+# Camino de un mensaje por el hub: el camino feliz baja por la izquierda; las salidas, a la derecha.
+grid-rows: 7
+grid-columns: 2
+vertical-gap: 44
+horizontal-gap: 56
+update: ${l.m_update} { class: ext }
+v1: "" { style.opacity: 0 }
+secret: ${l.m_secret} { class: hub }
+r401: ${l.m_401} { class: stop }
+ruta: ${l.m_ruta} { class: hub }
+descarta: ${l.m_descarta} { class: stop }
+para: ${l.m_para} { class: hub }
+nombre: ${l.m_nombre} { class: stop }
+duenos: ${l.m_duenos} { class: hub }
+v2: "" { style.opacity: 0 }
+cb: ${l.m_cb} { class: hub }
+v3: "" { style.opacity: 0 }
+uno: ${l.m_uno} { class: hub }
+v4: "" { style.opacity: 0 }
+
+update -> secret { class: e }
+secret -> ruta: ${l.si} { class: e }
+ruta -> para: ${l.si} { class: e }
+para -> duenos: ${l.si} { class: e }
+duenos -> cb: ${l.e_dueno} { class: e }
+cb -> uno: ${l.e_textos} { class: e }
+
+secret -> r401: ${l.no} { class: ewarn }
+ruta -> descarta: ${l.no} { class: ewarn }
+para -> nombre: ${l.no} { class: ewarn }
