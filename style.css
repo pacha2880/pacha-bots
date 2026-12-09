@@ -68,32 +68,53 @@ p { margin: 0; max-width: 68ch; }
 
 /* Diagramas */
 .diagram { margin: 0; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.diagram img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; }
 .diagram figcaption { font-size: 14px; color: var(--muted); }
-.scroll { overflow-x: auto; border-radius: 12px; }
-.scroll img { min-width: 820px; }
-.swipe { display: none; }
-@media (max-width: 860px) { .swipe { display: inline; } }
-.paths { display: grid; grid-template-columns: 1fr; gap: 40px; }
-@media (min-width: 860px) { .paths { grid-template-columns: 1fr 1fr; } }
-.paths p { color: var(--muted); }
+
+/* Miniatura: entra entera en pantalla; toda la caja es el botón para ampliar (Fitts). */
+.ampliar {
+  position: relative; display: block; width: 100%; padding: 0; cursor: zoom-in;
+  background: none; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; color: inherit; font: inherit;
+}
+.ampliar img { display: block; width: 100%; height: auto; }
+.ampliar .pista {
+  position: absolute; right: 10px; bottom: 10px; display: inline-flex; align-items: center; gap: 6px;
+  font: 600 13px var(--sans); color: var(--fg); background: var(--bg); border: 1px solid var(--line);
+  border-radius: 999px; padding: 6px 12px; min-height: 32px; box-shadow: 0 1px 3px rgb(0 0 0 / .12);
+}
+.ampliar:hover { border-color: var(--hub); }
+.ampliar:hover .pista { border-color: var(--hub); color: var(--hub); }
+
+/* Visor a pantalla completa */
+#visor { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--bg); color: var(--fg); }
+#visor::backdrop { background: rgb(0 0 0 / .6); }
+#visor .lienzo { position: absolute; inset: 0; overflow: auto; display: grid; place-items: center; padding: 56px 12px 48px; overscroll-behavior: contain; }
+#visor .lienzo img { max-width: 100%; max-height: calc(100dvh - 104px); width: auto; height: auto; cursor: zoom-in; }
+#visor.cerca .lienzo { display: block; }
+#visor.cerca .lienzo img { max-width: none; max-height: none; height: auto; cursor: zoom-out; }
+#visor .cerrar {
+  position: fixed; top: 8px; right: 8px; z-index: 1; width: 44px; height: 44px; font-size: 20px; line-height: 1;
+  color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 50%; cursor: pointer;
+}
+#visor .ayuda { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); margin: 0; white-space: nowrap; font-size: 13px; color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; pointer-events: none; }
+#visor.cerca .lienzo img { cursor: grab; }
+#visor img { -webkit-user-drag: none; user-select: none; }
+#visor .ayuda .cerca, #visor.cerca .ayuda .lejos { display: none; }
+#visor.cerca .ayuda .cerca { display: inline; }
+html:has(#visor[open]) { overflow: hidden; }
 
 /* Decisiones */
-.decisions { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; }
+.decisions { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; align-items: start; }
 .decisions li { border: 1px solid var(--line); border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 8px; }
 .decisions p { font-size: 16px; }
-.decisions .no { color: var(--muted); font-size: 14px; }
-
-/* Números */
-.stats { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 24px; }
-.stats div { border-top: 2px solid var(--fg); padding-top: 10px; }
-.stats dt { font: 700 36px/1.1 var(--mono); }
-.stats dd { margin: 6px 0 0; color: var(--muted); font-size: 15px; }
+.recorrido { border: 0; padding: 0; }
+.recorrido summary { font-size: 15px; color: var(--hub); padding-block: 6px; }
+.recorrido .diagram { margin-top: 12px; max-width: 360px; }
 
 /* Código */
 .repos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .repos a { font: 600 16px var(--mono); margin-right: 8px; }
 .repos span { color: var(--muted); }
+.tests { color: var(--muted); font-size: 15px; }
 .c-hub { color: var(--hub); } .c-coach { color: var(--coach); } .c-rag { color: var(--rag); } .c-cg { color: var(--cg); }
 details { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
 summary { cursor: pointer; font-weight: 600; }
