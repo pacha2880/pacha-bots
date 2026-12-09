@@ -11,6 +11,7 @@ workers: ${l.workers} {
 cg: ${l.cg} { class: cg }
 cf: ${l.cf} { class: ext }
 groq: ${l.groq} { class: ext }
+vec: ${l.vec} { class: ext }
 cfai: ${l.cfai} { class: ext }
 
 tg <-> workers.hub: ${l.e_tg} { class: e }
@@ -20,4 +21,5 @@ workers.coach -> cg: ${l.e_list} { class: e }
 cg -> cf: ${l.e_solved} { class: e }
 workers.coach -> groq: ${l.e_frase} { class: e }
 workers.rag -> groq: ${l.e_resp} { class: e }
-workers.rag -> cfai: ${l.e_vec} { class: e }
+workers.rag -> vec: ${l.e_vec} { class: e }
+workers.rag -> cfai: ${l.e_cfai} { class: e }
