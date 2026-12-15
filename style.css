@@ -87,16 +87,17 @@ p { margin: 0; max-width: 68ch; }
 /* Visor a pantalla completa */
 #visor { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--bg); color: var(--fg); }
 #visor::backdrop { background: rgb(0 0 0 / .6); }
-#visor .lienzo { position: absolute; inset: 0; overflow: auto; display: grid; place-items: center; padding: 56px 12px 48px; overscroll-behavior: contain; }
-#visor .lienzo img { max-width: 100%; max-height: calc(100dvh - 104px); width: auto; height: auto; cursor: zoom-in; }
-#visor.cerca .lienzo { display: block; }
-#visor.cerca .lienzo img { max-width: none; max-height: none; height: auto; cursor: zoom-out; }
+/* El visor mueve y acerca el diagrama él mismo (main.js), así un dedo arrastra y dos pellizcan igual en todo navegador. */
+#visor .lienzo { position: absolute; inset: 0; overflow: hidden; touch-action: none; overscroll-behavior: contain; cursor: zoom-in; }
+#visor .lienzo img { position: absolute; left: 0; top: 0; max-width: none; max-height: none; transform-origin: 0 0; }
+#visor .lienzo.animar img { transition: width .2s ease, height .2s ease, transform .2s ease; }
+#visor.cerca .lienzo { cursor: grab; }
+#visor .lienzo.arrastrando { cursor: grabbing; }
 #visor .cerrar {
   position: fixed; top: 8px; right: 8px; z-index: 1; width: 44px; height: 44px; font-size: 20px; line-height: 1;
   color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 50%; cursor: pointer;
 }
 #visor .ayuda { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); margin: 0; white-space: nowrap; font-size: 13px; color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; pointer-events: none; }
-#visor.cerca .lienzo img { cursor: grab; }
 #visor img { -webkit-user-drag: none; user-select: none; }
 #visor .ayuda .cerca, #visor.cerca .ayuda .lejos { display: none; }
 #visor.cerca .ayuda .cerca { display: inline; }

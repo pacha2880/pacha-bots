@@ -51,30 +51,148 @@
   dark.addEventListener("change", diagramas);
 
   // Visor de diagramas: la miniatura entra entera en pantalla; al tocarla se abre a pantalla completa.
-  // Dentro del visor, un toque acerca o aleja en ese punto. Se cierra con ✕, Esc, tocando fuera o con "atrás".
-  function zoom(on, x, y) {
-    var antes = lienzo.getBoundingClientRect();
-    var fx = on ? (x - antes.left + lienzo.scrollLeft) / grande.clientWidth : 0;
-    var fy = on ? (y - antes.top + lienzo.scrollTop) / grande.clientHeight : 0;
-    var ajustado = grande.clientWidth;
-    visor.classList.toggle("cerca", on);
-    if (on) {
-      var w = Math.max(+grande.dataset.w, ajustado * 2);
-      grande.style.width = w + "px";
-      lienzo.scrollLeft = fx * grande.clientWidth - lienzo.clientWidth / 2;
-      lienzo.scrollTop = fy * grande.clientHeight - lienzo.clientHeight / 2;
-    } else {
-      grande.style.width = "";
+  // Dentro del visor el diagrama se mueve y se acerca aquí, con Pointer Events, igual para dedo y mouse:
+  // un dedo (o el mouse) arrastra, dos dedos pellizcan, la rueda acerca, y un toque acerca o aleja en ese punto.
+  // Se cierra con ✕, Esc, tocando fuera del diagrama o con "atrás".
+  var MARGEN = { izq: 12, der: 12, arr: 56, aba: 48 }; // espacio para ✕ y la ayuda
+  var vista = { base: 1, s: 1, x: 0, y: 0 }; // base: escala que ajusta el diagrama; s: aumento sobre eso
+  var natural = { w: 1, h: 1 };
+
+  function maxAumento() { return Math.max(4, 3 / vista.base); }
+
+  // En cada eje: si el diagrama entra, se centra; si no, no se deja que sus bordes se despeguen del margen.
+  function eje(pos, tam, total, a, b) {
+    var libre = total - a - b;
+    if (tam <= libre) return a + (libre - tam) / 2;
+    return Math.min(a, Math.max(total - b - tam, pos));
+  }
+
+  function pintar() {
+    var k = vista.base * vista.s, w = natural.w * k, h = natural.h * k;
+    vista.x = eje(vista.x, w, lienzo.clientWidth, MARGEN.izq, MARGEN.der);
+    vista.y = eje(vista.y, h, lienzo.clientHeight, MARGEN.arr, MARGEN.aba);
+    grande.style.width = w + "px";
+    grande.style.height = h + "px";
+    grande.style.transform = "translate(" + vista.x + "px," + vista.y + "px)";
+    visor.classList.toggle("cerca", vista.s > 1.01);
+  }
+
+  function ajustar() {
+    var aw = lienzo.clientWidth - MARGEN.izq - MARGEN.der;
+    var ah = lienzo.clientHeight - MARGEN.arr - MARGEN.aba;
+    vista.base = Math.min(aw / natural.w, ah / natural.h);
+    vista.s = 1;
+    pintar();
+  }
+
+  // Cambia el aumento dejando quieto el punto (px, py) de la pantalla.
+  function aumentar(nuevo, px, py) {
+    nuevo = Math.min(maxAumento(), Math.max(1, nuevo));
+    var f = nuevo / vista.s;
+    vista.x = px - (px - vista.x) * f;
+    vista.y = py - (py - vista.y) * f;
+    vista.s = nuevo;
+    pintar();
+  }
+
+  function animado(fn) {
+    lienzo.classList.add("animar");
+    fn();
+    setTimeout(function () { lienzo.classList.remove("animar"); }, 220);
+  }
+
+  function local(e) {
+    var r = lienzo.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+
+  function toque(p) {
+    var r = grande.getBoundingClientRect(), l = lienzo.getBoundingClientRect();
+    var sobre = p.x >= r.left - l.left && p.x <= r.right - l.left && p.y >= r.top - l.top && p.y <= r.bottom - l.top;
+    if (vista.s > 1.01) animado(function () { aumentar(1, p.x, p.y); });
+    else if (sobre) animado(function () { aumentar(Math.max(2.5, 1 / vista.base), p.x, p.y); });
+    else cerrar(); // toque en el fondo
+  }
+
+  var punteros = new Map(), gesto = null;
+
+  function empezar() {
+    var ps = Array.from(punteros.values());
+    if (ps.length === 1) {
+      gesto = { tipo: "mover", x0: ps[0].x, y0: ps[0].y, vx: vista.x, vy: vista.y, movido: gesto !== null };
+    } else if (ps.length === 2) {
+      var mx = (ps[0].x + ps[1].x) / 2, my = (ps[0].y + ps[1].y) / 2;
+      gesto = { tipo: "pellizco", d0: Math.hypot(ps[0].x - ps[1].x, ps[0].y - ps[1].y) || 1, mx: mx, my: my,
+        s0: vista.s, ux: (mx - vista.x) / vista.s, uy: (my - vista.y) / vista.s, movido: true };
     }
   }
+
+  lienzo.addEventListener("pointerdown", function (e) {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    e.preventDefault();
+    lienzo.setPointerCapture(e.pointerId);
+    punteros.set(e.pointerId, local(e));
+    lienzo.classList.remove("animar");
+    empezar();
+  });
+
+  lienzo.addEventListener("pointermove", function (e) {
+    if (!punteros.has(e.pointerId) || !gesto) return;
+    punteros.set(e.pointerId, local(e));
+    var ps = Array.from(punteros.values());
+    if (gesto.tipo === "mover" && ps.length === 1) {
+      var dx = ps[0].x - gesto.x0, dy = ps[0].y - gesto.y0;
+      if (!gesto.movido && Math.abs(dx) + Math.abs(dy) < 8) return;
+      gesto.movido = true;
+      lienzo.classList.add("arrastrando");
+      vista.x = gesto.vx + dx;
+      vista.y = gesto.vy + dy;
+      pintar();
+    } else if (gesto.tipo === "pellizco" && ps.length === 2) {
+      var d = Math.hypot(ps[0].x - ps[1].x, ps[0].y - ps[1].y);
+      var mx = (ps[0].x + ps[1].x) / 2, my = (ps[0].y + ps[1].y) / 2;
+      var nuevo = Math.min(maxAumento(), Math.max(1, gesto.s0 * d / gesto.d0));
+      vista.s = nuevo;
+      vista.x = mx - gesto.ux * nuevo;
+      vista.y = my - gesto.uy * nuevo;
+      pintar();
+    }
+  });
+
+  function soltar(e) {
+    if (!punteros.has(e.pointerId)) return;
+    var p = punteros.get(e.pointerId);
+    punteros.delete(e.pointerId);
+    var eraToque = gesto && gesto.tipo === "mover" && !gesto.movido && e.type === "pointerup";
+    if (punteros.size === 0) {
+      gesto = null;
+      lienzo.classList.remove("arrastrando");
+      if (eraToque) toque(p);
+    } else {
+      empezar(); // de pellizco a un dedo: sigue moviendo sin contar como toque
+    }
+  }
+  lienzo.addEventListener("pointerup", soltar);
+  lienzo.addEventListener("pointercancel", soltar);
+
+  lienzo.addEventListener("wheel", function (e) {
+    e.preventDefault();
+    var p = local(e);
+    aumentar(vista.s * Math.exp(-e.deltaY * 0.0015), p.x, p.y);
+  }, { passive: false });
+
+  window.addEventListener("resize", function () { if (visor.open) ajustar(); });
 
   function abrir(img) {
     origen = img;
     grande.src = img.src;
     grande.alt = img.alt;
-    grande.dataset.w = img.getAttribute("width");
-    zoom(false);
+    natural.w = +img.getAttribute("width");
+    natural.h = +img.getAttribute("height");
+    punteros.clear();
+    gesto = null;
     visor.showModal();
+    ajustar();
     history.pushState({ visor: true }, "");
   }
 
@@ -87,27 +205,6 @@
     btn.addEventListener("click", function () { abrir(btn.querySelector("img")); });
   });
 
-  // Con mouse, arrastrar mueve el diagrama acercado (con el dedo ya lo hace el navegador).
-  var arrastre = null, movido = false;
-  lienzo.addEventListener("pointerdown", function (e) {
-    movido = false;
-    if (e.pointerType !== "mouse" || !visor.classList.contains("cerca")) return;
-    arrastre = { x: e.clientX, y: e.clientY, l: lienzo.scrollLeft, t: lienzo.scrollTop };
-  });
-  lienzo.addEventListener("pointermove", function (e) {
-    if (!arrastre) return;
-    var dx = e.clientX - arrastre.x, dy = e.clientY - arrastre.y;
-    if (Math.abs(dx) + Math.abs(dy) > 4) movido = true;
-    lienzo.scrollLeft = arrastre.l - dx;
-    lienzo.scrollTop = arrastre.t - dy;
-  });
-  ["pointerup", "pointerleave"].forEach(function (t) { lienzo.addEventListener(t, function () { arrastre = null; }); });
-
-  lienzo.addEventListener("click", function (e) {
-    if (movido) return;
-    if (e.target === grande) zoom(!visor.classList.contains("cerca"), e.clientX, e.clientY);
-    else cerrar(); // toque en el fondo
-  });
   visor.querySelector(".cerrar").addEventListener("click", cerrar);
   visor.addEventListener("close", function () {
     if (history.state && history.state.visor) history.back();
