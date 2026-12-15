@@ -17,8 +17,8 @@ A Telegram bot that pushes a competitive programming group to solve one problem 
 
 Static page, no build step: `index.html`, `style.css`, `main.js`.
 
-Diagrams are written in [D2](https://d2lang.com) and rendered with TALA, in Spanish and English, light and dark:
+Diagrams come in Spanish and English, light and dark. The architecture diagram is drawn by `diagrams/arquitectura.py` with fixed positions, so every connection is a single straight line (no bends). The flow diagrams are written in [D2](https://d2lang.com) and rendered with TALA:
 
 ```bash
-bash diagrams/build.sh   # needs d2 >= 0.10; writes img/diagrams/*.svg
+bash diagrams/build.sh   # needs python3 and d2 >= 0.10; writes img/diagrams/*.svg
 ```
