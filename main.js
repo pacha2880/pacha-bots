@@ -56,6 +56,8 @@
   // Se cierra con ✕, Esc, tocando fuera del diagrama o con "atrás".
   var MARGEN = { izq: 12, der: 12, arr: 56, aba: 48 }; // espacio para ✕ y la ayuda
   var vista = { base: 1, s: 1, x: 0, y: 0 }; // base: escala que ajusta el diagrama; s: aumento sobre eso
+  var fijado = 1; // aumento con el que están puestos width/height; durante un gesto solo cambia el transform (GPU)
+  var cuadro = 0;
   var natural = { w: 1, h: 1 };
 
   function maxAumento() { return Math.max(4, 3 / vista.base); }
@@ -67,14 +69,27 @@
     return Math.min(a, Math.max(total - b - tam, pos));
   }
 
-  function pintar() {
+  function limitar() {
+    var k = vista.base * vista.s;
+    vista.x = eje(vista.x, natural.w * k, lienzo.clientWidth, MARGEN.izq, MARGEN.der);
+    vista.y = eje(vista.y, natural.h * k, lienzo.clientHeight, MARGEN.arr, MARGEN.aba);
+  }
+
+  // fijar: redibuja el SVG a su tamaño real (nítido). Sin fijar: solo transform, barato para cada cuadro de un gesto.
+  function pintar(fijar) {
     var k = vista.base * vista.s, w = natural.w * k, h = natural.h * k;
-    vista.x = eje(vista.x, w, lienzo.clientWidth, MARGEN.izq, MARGEN.der);
-    vista.y = eje(vista.y, h, lienzo.clientHeight, MARGEN.arr, MARGEN.aba);
-    grande.style.width = w + "px";
-    grande.style.height = h + "px";
-    grande.style.transform = "translate(" + vista.x + "px," + vista.y + "px)";
+    limitar();
+    if (fijar) {
+      fijado = vista.s;
+      grande.style.width = w + "px";
+      grande.style.height = h + "px";
+    }
+    grande.style.transform = "translate(" + vista.x + "px," + vista.y + "px) scale(" + vista.s / fijado + ")";
     visor.classList.toggle("cerca", vista.s > 1.01);
+  }
+
+  function pintarEnCuadro() {
+    if (!cuadro) cuadro = requestAnimationFrame(function () { cuadro = 0; pintar(false); });
   }
 
   function ajustar() {
@@ -82,7 +97,22 @@
     var ah = lienzo.clientHeight - MARGEN.arr - MARGEN.aba;
     vista.base = Math.min(aw / natural.w, ah / natural.h);
     vista.s = 1;
-    pintar();
+    medida = { w: lienzo.clientWidth, h: lienzo.clientHeight };
+    pintar(true);
+  }
+
+  // Si cambia el tamaño de la pantalla (girar el celular, barra del navegador), se conserva el aumento
+  // y el punto que estaba al centro, en vez de volver a ajustar.
+  var medida = { w: 0, h: 0 };
+  function reajustar() {
+    var k = vista.base * vista.s;
+    var ux = (medida.w / 2 - vista.x) / k, uy = (medida.h / 2 - vista.y) / k, s = vista.s;
+    ajustar();
+    vista.s = s;
+    k = vista.base * s;
+    vista.x = medida.w / 2 - ux * k;
+    vista.y = medida.h / 2 - uy * k;
+    pintar(true);
   }
 
   // Cambia el aumento dejando quieto el punto (px, py) de la pantalla.
@@ -92,13 +122,16 @@
     vista.x = px - (px - vista.x) * f;
     vista.y = py - (py - vista.y) * f;
     vista.s = nuevo;
-    pintar();
+    limitar();
   }
 
+  var finAnimacion = 0;
   function animado(fn) {
+    clearTimeout(finAnimacion);
     lienzo.classList.add("animar");
     fn();
-    setTimeout(function () { lienzo.classList.remove("animar"); }, 220);
+    pintar(false);
+    finAnimacion = setTimeout(function () { lienzo.classList.remove("animar"); pintar(true); }, 220);
   }
 
   function local(e) {
@@ -106,7 +139,12 @@
     return { x: e.clientX - r.left, y: e.clientY - r.top };
   }
 
+  // Un doble toque cuenta como uno solo: así acerca (o aleja) una vez en vez de acercar y volver a alejar.
+  var ultimoToque = 0;
   function toque(p) {
+    var ahora = Date.now();
+    if (ahora - ultimoToque < 350) return;
+    ultimoToque = ahora;
     var r = grande.getBoundingClientRect(), l = lienzo.getBoundingClientRect();
     var sobre = p.x >= r.left - l.left && p.x <= r.right - l.left && p.y >= r.top - l.top && p.y <= r.bottom - l.top;
     if (vista.s > 1.01) animado(function () { aumentar(1, p.x, p.y); });
@@ -132,7 +170,8 @@
     e.preventDefault();
     lienzo.setPointerCapture(e.pointerId);
     punteros.set(e.pointerId, local(e));
-    lienzo.classList.remove("animar");
+    if (lienzo.classList.contains("animar")) { clearTimeout(finAnimacion); lienzo.classList.remove("animar"); pintar(true); }
+    lienzo.classList.add("gesto");
     empezar();
   });
 
@@ -147,7 +186,8 @@
       lienzo.classList.add("arrastrando");
       vista.x = gesto.vx + dx;
       vista.y = gesto.vy + dy;
-      pintar();
+      limitar();
+      pintarEnCuadro();
     } else if (gesto.tipo === "pellizco" && ps.length === 2) {
       var d = Math.hypot(ps[0].x - ps[1].x, ps[0].y - ps[1].y);
       var mx = (ps[0].x + ps[1].x) / 2, my = (ps[0].y + ps[1].y) / 2;
@@ -155,7 +195,8 @@
       vista.s = nuevo;
       vista.x = mx - gesto.ux * nuevo;
       vista.y = my - gesto.uy * nuevo;
-      pintar();
+      limitar();
+      pintarEnCuadro();
     }
   });
 
@@ -166,8 +207,10 @@
     var eraToque = gesto && gesto.tipo === "mover" && !gesto.movido && e.type === "pointerup";
     if (punteros.size === 0) {
       gesto = null;
-      lienzo.classList.remove("arrastrando");
+      lienzo.classList.remove("arrastrando", "gesto");
+      cancelAnimationFrame(cuadro); cuadro = 0;
       if (eraToque) toque(p);
+      else pintar(true);
     } else {
       empezar(); // de pellizco a un dedo: sigue moviendo sin contar como toque
     }
@@ -179,9 +222,15 @@
     e.preventDefault();
     var p = local(e);
     aumentar(vista.s * Math.exp(-e.deltaY * 0.0015), p.x, p.y);
+    pintar(false);
+    clearTimeout(finRueda);
+    finRueda = setTimeout(function () { pintar(true); }, 150);
   }, { passive: false });
+  var finRueda = 0;
 
-  window.addEventListener("resize", function () { if (visor.open) ajustar(); });
+  window.addEventListener("resize", function () {
+    if (visor.open && (lienzo.clientWidth !== medida.w || lienzo.clientHeight !== medida.h)) reajustar();
+  });
 
   function abrir(img) {
     origen = img;

@@ -90,7 +90,8 @@ p { margin: 0; max-width: 68ch; }
 /* El visor mueve y acerca el diagrama él mismo (main.js), así un dedo arrastra y dos pellizcan igual en todo navegador. */
 #visor .lienzo { position: absolute; inset: 0; overflow: hidden; touch-action: none; overscroll-behavior: contain; cursor: zoom-in; }
 #visor .lienzo img { position: absolute; left: 0; top: 0; max-width: none; max-height: none; transform-origin: 0 0; }
-#visor .lienzo.animar img { transition: width .2s ease, height .2s ease, transform .2s ease; }
+#visor .lienzo.animar img { transition: transform .2s ease; }
+#visor .lienzo.gesto img { will-change: transform; }
 #visor.cerca .lienzo { cursor: grab; }
 #visor .lienzo.arrastrando { cursor: grabbing; }
 #visor .cerrar {
