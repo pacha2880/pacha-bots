@@ -43,36 +43,39 @@ def ancho_texto(s, tam, negrita=False):
 
 # ---------------------------------------------------------------- disposición
 # Cajas: clave -> (centro x, borde superior y, ancho, clase). La clase elige colores.
-# Todo está alineado para que cada conexión sea un segmento recto:
+# Todo está alineado para que cada conexión sea un segmento vertical recto, y en filas
+# para que el diagrama sea más alto que ancho en proporción (se lee bien en celular):
 #   fila 1: Telegram
-#   fila 2: pacha-hub (ancho: lo tocan coach y rag desde abajo)
-#   fila 3: contest-generator · pacha-coach · pacha-rag · Workers AI
-#   fila 4: Codeforces · Groq (lo tocan coach y rag desde arriba) · Vectorize
+#   fila 2: pacha-hub (lo tocan coach y rag desde abajo)
+#   fila 3: pacha-coach · pacha-rag (anchos: de cada uno bajan varias conexiones)
+#   fila 4: contest-generator · Groq (lo tocan coach y rag) · Vectorize
+#   fila 5: Codeforces (bajo contest-generator) · Workers AI (su línea pasa junto a Vectorize)
 CAJAS = {
-    "tg":    (600, -30, 180, "ext"),
-    "hub":   (600, 170, 360, "hub"),
-    "cg":    (-5,  330, 230, "cg"),
-    "coach": (450, 330, 220, "coach"),
-    "rag":   (750, 330, 220, "rag"),
-    "cfai":  (1225, 330, 270, "ext"),
-    "cf":    (-5,  520, 230, "ext"),
-    "groq":  (600, 520, 200, "ext"),
-    "vec":   (840, 520, 200, "ext"),
+    "tg":    (440,  0,   180, "ext"),
+    "hub":   (440,  190, 360, "hub"),
+    "coach": (215,  360, 330, "coach"),
+    "rag":   (640,  360, 380, "rag"),
+    "cg":    (145,  560, 230, "cg"),
+    "groq":  (400,  560, 200, "ext"),
+    "vec":   (636,  560, 200, "ext"),
+    "cf":    (145,  740, 230, "ext"),
+    "cfai":  (735,  740, 250, "ext"),
 }
-GRUPO = (300, 110, 900, 432)   # x0, y0, x1, y1 de "Cloudflare Workers"
+GRUPO = (20, 140, 860, 448)   # x0, y0, x1, y1 de "Cloudflare Workers"
 
 # Conexiones: (desde, hasta, etiqueta, doble sentido, tipo, coordenada fija)
 #   tipo "v": vertical en x fija; "h": horizontal a la altura del centro de las cajas.
+#   Opcional al final: (y0, y1) del tramo donde va la etiqueta.
 CONEXIONES = [
-    ("tg",    "hub",   "e_tg",      True,  "v", 600),
-    ("hub",   "coach", "e_cb_send", True,  "v", 490),
-    ("hub",   "rag",   "e_cb",      True,  "v", 710),
-    ("coach", "cg",    "e_list",    False, "h", None),
-    ("cg",    "cf",    "e_solved",  False, "v", -5),
-    ("coach", "groq",  "e_frase",   False, "v", 530),
-    ("rag",   "groq",  "e_resp",    False, "v", 670),
-    ("rag",   "vec",   "e_vec",     False, "v", 800),
-    ("rag",   "cfai",  "e_cfai",    False, "h", None),
+    ("tg",    "hub",   "e_tg",      True,  "v", 440),
+    ("hub",   "coach", "e_cb_send", True,  "v", 300),
+    ("hub",   "rag",   "e_cb",      True,  "v", 580),
+    ("coach", "cg",    "e_list",    False, "v", 145),
+    ("cg",    "cf",    "e_solved",  False, "v", 145),
+    ("coach", "groq",  "e_frase",   False, "v", 340),
+    ("rag",   "groq",  "e_resp",    False, "v", 475),
+    ("rag",   "vec",   "e_vec",     False, "v", 636),
+    ("rag",   "cfai",  "e_cfai",    False, "v", 800, (624, 740)),
 ]
 
 
@@ -122,7 +125,7 @@ def dibujar(l, c):
                   f'letter-spacing="0.02em" fill="{c["muted"]}">{escape(l["workers"])}</text>')
 
     # Conexiones (debajo de las cajas).
-    for a, b, clave, doble, tipo, fija in CONEXIONES:
+    for a, b, clave, doble, tipo, fija, *alto_etq in CONEXIONES:
         ax0, ay0, ax1, ay1 = caja(a)
         bx0, by0, bx1, by1 = caja(b)
         if tipo == "v":
@@ -139,6 +142,14 @@ def dibujar(l, c):
                 p, q, d = (ax1, ya), (bx0, ya), (1, 0)
             else:
                 p, q, d = (ax0, ya), (bx1, ya), (-1, 0)
+        # La línea no atraviesa ninguna otra caja.
+        lx0, lx1 = sorted((p[0], q[0]))
+        ly0, ly1 = sorted((p[1], q[1]))
+        for k in CAJAS:
+            if k in (a, b):
+                continue
+            k0, k1, k2, k3 = caja(k)
+            assert lx1 < k0 - 8 or lx0 > k2 + 8 or ly1 <= k1 or ly0 >= k3, f"{a}-{b} pasa por {k}"
         partes.append(f'<line x1="{p[0]:.1f}" y1="{p[1]:.1f}" x2="{q[0]:.1f}" y2="{q[1]:.1f}" '
                       f'stroke="{c["muted"]}" stroke-width="1.6"/>')
         partes.append(flecha(q[0], q[1], d[0], d[1], c["muted"]))
@@ -156,6 +167,9 @@ def dibujar(l, c):
                 tramos = [(lo, gy[0]), (gy[0], hi)]
                 lo, hi = max(tramos, key=lambda t: t[1] - t[0])
             cx, cy = p[0], (lo + hi) / 2
+            if alto_etq:  # tramo elegido a mano (p. ej. para no quedar junto a otra caja)
+                lo, hi = alto_etq[0]
+                cy = (lo + hi) / 2
         else:
             lo, hi = min(p[0], q[0]), max(p[0], q[0])
             gx = [x for x in (GRUPO[0], GRUPO[2]) if lo < x < hi]
